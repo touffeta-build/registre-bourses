@@ -351,31 +351,29 @@ async function submitViaEdgeFunction(payload) {
 }
 
 async function submitDirectlyToTable({ lastName, firstNames, deviceId }) {
-  const { error } = await db.from("scholarship_registrations").insert({
-    nom: lastName,
-    prenoms: firstNames,
-    device_id: deviceId,
-  });
+  const { error } = await db
+    .from("scholarship_registrations")
+    .insert({
+      nom: lastName,
+      prenoms: firstNames,
+      confirmation: true,
+      device_id: deviceId
+    });
+
   if (error) {
+    console.error("Erreur Supabase :", error);
+
     if (error.code === "23505") {
-      const dup = new Error("Une inscription existe déjà depuis cet appareil.");
+      const dup = new Error(
+        "Une inscription existe déjà depuis cet appareil."
+      );
       dup.status = 409;
       throw dup;
     }
-    if (error.code === "23514") {
-      throw new Error("Vérifie le format du nom et du ou des prénoms saisis.");
-    }
-    if (error.code === "42501") {
-      throw new Error(
-        "L’enregistrement public n’est pas encore autorisé dans Supabase (droits INSERT / politique RLS manquants sur scholarship_registrations)."
-      );
-    }
-    if (error.code === "42703") {
-      throw new Error(
-        "La structure de la table scholarship_registrations ne correspond pas aux champs attendus (nom, prenoms, device_id)."
-      );
-    }
-    throw new Error("Impossible d’enregistrer pour le moment. Réessaie plus tard.");
+
+    throw new Error(
+      `Erreur d'inscription (${error.code || "inconnue"}). Consulte la console.`
+    );
   }
 }
 
