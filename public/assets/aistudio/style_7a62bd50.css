@@ -1,0 +1,103 @@
+* { box-sizing: border-box; }
+:root {
+  --ink: #29251f; --muted: #716858; --paper: #eadfc8;
+  --paper-light: #f2e9d7; --line: rgba(78, 64, 44, .19);
+}
+body {
+  margin: 0; min-height: 100vh; padding: 34px 16px 60px;
+  color: var(--ink); background-color: #82745e;
+  background-image:
+    radial-gradient(ellipse at 12% 18%, rgba(255,255,255,.16), transparent 30%),
+    radial-gradient(ellipse at 86% 72%, rgba(35,25,12,.2), transparent 35%),
+    repeating-linear-gradient(7deg, rgba(50,35,18,.035) 0 1px, transparent 1px 5px);
+  font-family: "Patrick Hand", cursive;
+}
+.paper {
+  position: relative; max-width: 720px; margin: 0 auto; padding: 42px clamp(24px, 7vw, 66px) 28px;
+  min-height: 760px; background: var(--paper);
+  box-shadow: 0 18px 50px rgba(22,17,10,.35), 2px 3px 2px rgba(255,255,255,.2) inset;
+  transform: rotate(-.35deg);
+  background-image:
+    radial-gradient(ellipse at 20% 12%, rgba(255,255,255,.32), transparent 34%),
+    radial-gradient(ellipse at 82% 88%, rgba(120,89,45,.09), transparent 30%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(84,113,132,.10) 32px 33px);
+}
+.paper:before, .paper:after {
+  content: ""; position: absolute; pointer-events: none; opacity: .3;
+  border: 1px solid rgba(74,54,29,.22); filter: blur(1px);
+}
+.paper:before { inset: 9px 12px 13px 8px; transform: rotate(.45deg); }
+.paper:after { width: 140px; height: 28px; right: -12px; bottom: 85px; background: rgba(95,70,38,.08); transform: rotate(-8deg); border: 0; }
+.paperclip {
+  position: absolute; width: 23px; height: 76px; right: 38px; top: -19px;
+  border: 3px solid #77766d; border-radius: 14px; transform: rotate(12deg);
+  box-shadow: 2px 2px 2px #6b604e;
+}
+.masthead { position: relative; }
+.eyebrow, .section-kicker {
+  font: 11px "Special Elite", monospace; letter-spacing: 1.2px; color: #75674f;
+}
+h1 { margin: 25px 0 14px; font: 700 clamp(42px, 8vw, 65px)/.94 "Caveat", cursive; transform: rotate(-1deg); }
+h1 span { color: #874c3b; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.intro { max-width: 540px; font: 21px/1.45 "Patrick Hand", cursive; color: #4e4538; }
+.stamp {
+  position: absolute; right: 4px; top: 46px; padding: 9px 12px; border: 2px solid #965747;
+  color: #965747; font: 11px/1.2 "Special Elite", monospace; text-align: center;
+  transform: rotate(9deg); opacity: .82;
+}
+.rule { height: 2px; margin: 25px 0 22px; background: rgba(71,57,37,.45); transform: rotate(-.5deg); }
+.form-area { max-width: 510px; }
+label { display: block; margin: 18px 0 5px; font: 20px "Caveat", cursive; font-weight: 700; }
+input:not([type=checkbox]) {
+  width: 100%; border: 0; border-bottom: 2px solid #786a55; border-radius: 0;
+  padding: 10px 4px 8px; outline: 0; color: #28231d; background: rgba(255,255,255,.12);
+  font: 20px "Patrick Hand", cursive;
+}
+input:focus { border-bottom-color: #934d3b; background: rgba(255,255,255,.25); }
+input::placeholder { color: #938875; }
+.confirm-line { display: flex; gap: 10px; align-items: flex-start; margin: 25px 0 18px; font: 16px/1.35 "Patrick Hand", cursive; font-weight: 400; }
+.confirm-line input { margin-top: 4px; accent-color: #754b3c; }
+.ink-button {
+  border: 1px solid #45382e; background: #514238; color: #f4e9d5; padding: 12px 20px;
+  font: 19px "Caveat", cursive; cursor: pointer; box-shadow: 3px 4px 0 rgba(52,39,27,.2);
+  transform: rotate(-.7deg); transition: transform .15s, background .15s;
+}
+.ink-button:hover { background: #6a5040; transform: rotate(0deg) translateY(-1px); }
+.ink-button:disabled { opacity: .55; cursor: wait; }
+.ink-button span { margin-left: 15px; }
+.message { min-height: 22px; color: #8b3e31; font: 17px "Patrick Hand", cursive; }
+.privacy-note { max-width: 450px; margin-top: 25px; color: #746957; font: italic 15px/1.35 "Patrick Hand", cursive; }
+footer { display: flex; justify-content: space-between; gap: 14px; margin-top: 75px; padding-top: 12px; border-top: 1px dashed #9b8c72; color: #716451; font: 14px "Patrick Hand", cursive; }
+a { color: #754b3c; }
+.success-note { padding: 30px 0; }
+.success-note h2, .admin-paper h2 { font: 700 34px "Caveat", cursive; }
+.success-note p:not(.section-kicker) { font: 20px/1.4 "Patrick Hand", cursive; }
+.signature { display: inline-block; margin-top: 25px; font: 24px "Caveat", cursive; transform: rotate(-5deg); }
+.hidden { display: none !important; }
+.admin-panel {
+  position: fixed; inset: 0; z-index: 5; padding: 20px; overflow: auto;
+  display: grid; place-items: center; background: rgba(22,18,13,.72);
+}
+.admin-paper {
+  position: relative; width: min(900px, 100%); max-height: 95vh; overflow: auto;
+  padding: 30px; background: #eee3ce; box-shadow: 0 15px 55px #17130f;
+  background-image: repeating-linear-gradient(0deg, transparent 0 30px, rgba(84,113,132,.08) 31px 32px);
+}
+.close-button { position: absolute; right: 16px; top: 12px; border: 0; background: none; font-size: 22px; cursor: pointer; }
+.admin-paper input:not([type=checkbox]) { max-width: 420px; display: block; }
+.dashboard-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 19px "Caveat", cursive; }
+.small-button, .text-button { border: 1px solid #75634e; background: transparent; padding: 7px 12px; color: #40372d; font: 16px "Patrick Hand", cursive; cursor: pointer; }
+.table-wrap { overflow-x: auto; margin: 15px 0 22px; }
+table { width: 100%; border-collapse: collapse; font: 16px "Patrick Hand", cursive; }
+th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid rgba(74,60,41,.25); }
+th { font: 12px "Special Elite", monospace; color: #75634e; }
+.text-button { display: block; margin-top: 15px; border: 0; text-decoration: underline; }
+@media (max-width: 520px) {
+  body { padding: 18px 9px 35px; }
+  .paper { min-height: 700px; padding: 32px 23px 24px; }
+  .stamp { top: 58px; right: 0; transform: rotate(8deg) scale(.85); }
+  h1 { margin-top: 30px; max-width: 80%; }
+  .intro { font-size: 19px; }
+  footer { flex-direction: column; margin-top: 55px; }
+  .admin-paper { padding: 24px 16px; }
+}

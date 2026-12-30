@@ -1,0 +1,122 @@
+INSTALLATION — REGISTRE DES BOURSES
+=====================================
+
+IMPORTANT
+Ce dossier est prêt à être hébergé en site statique sur GitHub Pages (branche
+"main", dossier "/ (root)"). La base de données, l'authentification admin et
+la vérification anti-robot côté serveur sont assurées par Supabase.
+
+RÈGLE ABSOLUE DE SÉCURITÉ
+- Ne mets JAMAIS la clé "service_role" ni la clé secrète Cloudflare Turnstile
+  dans script.js, index.html ou sur GitHub.
+- Seuls le Project URL, la clé publique "anon / publishable" et la clé de SITE
+  publique Turnstile doivent apparaître dans script.js.
+
+
+1) CRÉER ET SÉCURISER LA BASE SUPABASE
+- Crée un projet sur https://supabase.com/
+- Dans Project Settings > API, note :
+  * Project URL (ex. https://xxxxxxxxxxxx.supabase.co)
+  * Clé publique anon / publishable
+- Ouvre SQL Editor, colle tout le contenu de "schema.sql", puis clique Run.
+  Ce script :
+  * crée les tables scholarship_registrations, registre_admins et submission_attempts ;
+  * active Row Level Security (RLS) sur toutes les tables ;
+  * empêche toute lecture publique, modification ou suppression ;
+  * interdit l'insertion directe anonyme afin de bloquer le contournement
+    de la protection anti-robot.
+
+
+2) CRÉER LE COMPTE ADMINISTRATEUR
+- Dans Supabase > Authentication > Users > Add user, crée un compte avec une
+  adresse e-mail et un mot de passe fort.
+- (Recommandé) Désactive "Allow new users to sign up" dans
+  Authentication > Providers > Email.
+- Copie le User UID de ce compte.
+- Dans SQL Editor, exécute (en remplaçant l'UID) :
+
+  insert into public.registre_admins (user_id)
+  values ('COLLE_ICI_LE_USER_UID')
+  on conflict (user_id) do nothing;
+
+
+3) ACTIVER LA PROTECTION ANTI-ROBOT (CLOUDFLARE TURNSTILE)
+- Crée un compte gratuit sur https://dash.cloudflare.com/
+- Ouvre Turnstile > Add widget :
+  * Hostnames : ton domaine GitHub Pages (ex. mon-compte.github.io)
+    et localhost si tu testes en local.
+  * Note la Site Key (publique) et la Secret Key (privée, serveur uniquement).
+
+
+4) DÉPLOYER L'EDGE FUNCTION SUPABASE ("register-student")
+- Installe Supabase CLI sur ta machine si besoin :
+  https://supabase.com/docs/guides/cli
+- Connecte-toi et lie ton projet :
+  supabase login
+  supabase link --project-ref <ID_PROJET_SUPABASE>
+- Configure les secrets serveur (jamais dans le frontend) :
+  supabase secrets set TURNSTILE_SECRET_KEY="TA_CLE_SECRETE_TURNSTILE"
+  supabase secrets set ALLOWED_ORIGIN="https://<ton-compte>.github.io"
+  supabase secrets set ALLOWED_TURNSTILE_HOSTNAMES="<ton-compte>.github.io"
+  supabase secrets set IP_HASH_SALT="<une-longue-chaine-aleatoire>"
+- Déploie la fonction :
+  supabase functions deploy register-student --no-verify-jwt
+
+(Note : SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont injectés automatiquement
+par Supabase dans l'Edge Function.)
+
+
+5) RELIER LE FRONTEND (script.js)
+- Ouvre script.js et remplace uniquement les 3 valeurs suivantes :
+  * SUPABASE_URL = "https://xxxxxxxxxxxx.supabase.co"
+  * SUPABASE_ANON_KEY = "ta_cle_anon_publique"
+  * TURNSTILE_SITE_KEY = "ta_cle_de_site_turnstile_publique"
+- Vérifie que USE_EDGE_FUNCTION reste à true en production.
+
+
+6) PUBLIER SUR GITHUB PAGES
+- Crée un dépôt public nommé "registre-bourses" sur GitHub.
+- Envoie les fichiers propres du projet (ne jamais envoyer de fichier .env).
+- Dans GitHub > Settings > Pages :
+  * Source : Deploy from a branch
+  * Branch : main / (root)
+  * Clique Save.
+- Ton site sera accessible à :
+  https://<ton-compte>.github.io/registre-bourses/
+
+
+7) VÉRIFICATIONS À FAIRE APRÈS MISE EN LIGNE
+- Ouvre le site sur téléphone et sur ordinateur.
+- Essaie d'envoyer un formulaire vide / invalide / sans cocher la case.
+- Fais un essai d'inscription valide avec Turnstile.
+- Recharge la page et vérifie que le même navigateur affiche la confirmation
+  et ne permet pas une deuxième inscription.
+- Ouvre "Accès administration" :
+  * Vérifie qu'un compte non présent dans registre_admins est refusé.
+  * Connecte-toi avec le compte admin autorisé.
+  * Vérifie le total, les colonnes (N°, Nom, Prénom(s), Date d'inscription).
+  * Vérifie qu'il n'y a aucun bouton Modifier ni Supprimer.
+  * Teste le bouton "Extraire la liste en PDF".
+  * Déconnecte-toi.
+
+
+8) OPTIONNEL — TEST LOCAL TEMPORAIRE SANS EDGE FUNCTION
+- Si tu souhaites tester très vite en local avant de configurer Turnstile,
+  décommente uniquement la section D tout en bas de schema.sql et mets
+  USE_EDGE_FUNCTION = false dans script.js.
+- Ne laisse JAMAIS cette option active lors d'une diffusion publique :
+  remets USE_EDGE_FUNCTION = true et supprime la policy "public_can_submit".
+
+
+9) LIMITES DE SÉCURITÉ ET CONFIDENTIALITÉ
+- Le blocage d'un navigateur/appareil repose sur un identifiant UUID v4 stocké
+  dans le navigateur et imposé comme unique en base de données. Il bloque les
+  doublons ordinaires mais une personne déterminée peut le contourner en
+  changeant d'appareil ou en effaçant les données du navigateur.
+- Ne présente pas le site comme garantissant « un seul nom par personne réelle » :
+  un appareil n'est pas une identité vérifiée.
+- Avant la diffusion réelle, précise clairement qui collecte les données,
+  la finalité du recensement et la durée de conservation.
+- Pour purger les anciennes données techniques de limitation de débit :
+  delete from public.submission_attempts
+  where attempted_at < now() - interval '24 hours';

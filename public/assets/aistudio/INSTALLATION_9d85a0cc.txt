@@ -1,0 +1,43 @@
+INSTALLATION — REGISTRE DES BOURSES
+
+IMPORTANT
+Ce dossier est le code du site. Pour qu'il fonctionne réellement sur Internet, il faut le relier à Supabase puis le publier sur un hébergeur (par exemple Netlify). Ne partage jamais la clé service_role.
+
+1) CRÉER LA BASE
+- Crée un projet sur https://supabase.com/
+- Dans Project Settings > API, copie Project URL et la clé anon/publishable.
+- Ouvre SQL Editor, colle tout le contenu de schema.sql puis clique Run.
+
+2) CRÉER LE COMPTE ADMIN
+- Dans Supabase > Authentication > Users, ajoute un utilisateur avec ton adresse e-mail et un mot de passe fort.
+- Copie son User UID.
+- Dans SQL Editor, exécute cette requête en remplaçant l'UID :
+  insert into public.registre_admins (user_id)
+  values ('COLLE_ICI_LE_USER_UID');
+
+3) RELIER LE SITE
+- Ouvre script.js.
+- Remplace COLLE_ICI_URL_SUPABASE par le Project URL.
+- Remplace COLLE_ICI_CLE_ANON_SUPABASE par la clé anon/publishable.
+- N'utilise JAMAIS la clé service_role dans le navigateur.
+
+4) TESTER
+- Ouvre index.html avec un serveur local (Live Server dans VS Code).
+- Fais un essai d'inscription.
+- Connecte-toi avec l'e-mail et le mot de passe admin.
+- Vérifie que le nom apparaît et que le PDF s'exporte.
+
+5) PUBLIER
+- Dépose les fichiers index.html, style.css et script.js sur Netlify (ou un hébergeur statique équivalent).
+- Le site sera accessible avec l'adresse fournie par l'hébergeur.
+
+LIMITES DE SÉCURITÉ À CONNAÎTRE
+- Le blocage par appareil repose sur un identifiant conservé dans le navigateur. Il bloque les doubles inscriptions ordinaires, mais une personne déterminée peut le contourner en effaçant les données du navigateur ou en changeant d'appareil.
+- La base de données impose aussi l'unicité de cet identifiant.
+- Le registre n'est pas public : la lecture est réservée aux comptes administrateurs autorisés par la table registre_admins.
+- Le site ne propose aucune suppression ni modification des inscriptions.
+- Avant une diffusion réelle, ajoute une protection anti-robot (par exemple Cloudflare Turnstile vérifié côté serveur) et affiche clairement qui collecte les noms, dans quel but et pendant combien de temps ils seront conservés.
+- N'annonce pas une garantie absolue « un seul nom par personne » : un appareil n'est pas une identité vérifiée.
+
+PERSONNALISATION
+Le titre, l'année scolaire et les textes sont modifiables dans index.html.

@@ -1,0 +1,6 @@
+{
+  "name": "Registre des bourses",
+  "description": "Registre administratif de recensement des bourses d’études non reçues avec espace administrateur sécurisé Supabase, protection anti-robot côté serveur et export PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

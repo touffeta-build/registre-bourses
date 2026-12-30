@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d8c6a5">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none';">
+  <title>Registre des bourses — Recensement</title>
+  <meta name="description" content="Registre administratif de recensement des bourses d’études non reçues avec espace administrateur sécurisé Supabase, protection anti-robot côté serveur et export PDF.">
+  <meta property="og:title" content="Registre des bourses">
+  <meta property="og:description" content="Registre administratif de recensement des bourses d’études non reçues avec espace administrateur sécurisé Supabase, protection anti-robot côté serveur et export PDF.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Special+Elite&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <main class="paper">
+    <div class="paperclip" aria-hidden="true"></div>
+    <header class="masthead">
+      <p class="eyebrow">REGISTRE DE RECENSEMENT · ANNÉE SCOLAIRE 2026–2027</p>
+      <div class="stamp">DOCUMENT<br>DE SUIVI</div>
+      <h1>Recensement des<br><span>bourses d’études</span></h1>
+      <p class="intro">Tu n’as pas reçu ta bourse d’études ? Inscris ton identité ci-dessous.</p>
+      <div class="rule"></div>
+    </header>
+
+    <section id="public-view" class="form-area">
+      <p class="section-kicker">FEUILLE N° 01 — INSCRIPTION</p>
+      <form id="register-form" novalidate>
+        <label for="last-name">Nom de famille</label>
+        <input id="last-name" name="lastName" type="text" autocomplete="family-name" minlength="2" maxlength="80" placeholder="Écris ton nom ici…" required>
+
+        <label for="first-names">Prénom(s)</label>
+        <input id="first-names" name="firstNames" type="text" autocomplete="given-name" minlength="2" maxlength="120" placeholder="Écris ton ou tes prénoms…" required>
+
+        <!-- Champ piège anti-robot (invisible pour les utilisateurs) -->
+        <div class="hp-field" aria-hidden="true">
+          <label for="website">Ne pas remplir ce champ</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <label class="confirm-line" for="confirm">
+          <input type="checkbox" id="confirm" name="confirm" required>
+          <span>Je confirme que les informations saisies sont exactes et que je n’ai pas reçu la bourse concernée.</span>
+        </label>
+
+        <!-- Zone de vérification anti-robot Cloudflare Turnstile (affichée si configurée) -->
+        <div id="turnstile-container" class="turnstile-wrap hidden" aria-label="Vérification anti-robot"></div>
+
+        <button type="submit" id="submit-btn" class="ink-button">Inscrire mon nom <span>↗</span></button>
+      </form>
+      <p id="form-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="success-view" class="success-note hidden" aria-live="polite">
+      <p class="section-kicker">INSCRIPTION ENREGISTRÉE</p>
+      <h2>Ton nom est dans le registre.</h2>
+      <p>Merci. Une seule inscription est autorisée depuis ce navigateur sur cet appareil.</p>
+      <span class="signature">Le comité de recensement</span>
+    </section>
+
+    <footer>
+      <span>À remplir lisiblement · Une inscription par appareil</span>
+      <a href="#admin" id="admin-link">Accès administration</a>
+    </footer>
+  </main>
+
+  <section id="admin" class="admin-panel hidden" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div class="admin-paper">
+      <button type="button" id="close-admin" class="close-button" aria-label="Fermer le panneau administrateur">✕</button>
+      <p class="section-kicker">ESPACE RÉSERVÉ</p>
+      <h2 id="admin-title">Registre administratif</h2>
+
+      <div id="login-area">
+        <form id="login-form" novalidate>
+          <label for="admin-email">Adresse e-mail</label>
+          <input id="admin-email" name="email" type="email" autocomplete="username" placeholder="admin@exemple.com" required>
+          <label for="admin-password">Mot de passe</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+          <button type="submit" id="login-btn" class="ink-button">Ouvrir le registre <span>↗</span></button>
+        </form>
+      </div>
+
+      <div id="dashboard" class="hidden">
+        <div class="dashboard-head">
+          <p id="total-count">0 personne recensée</p>
+          <button type="button" id="refresh-btn" class="small-button">Actualiser</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">N°</th>
+                <th scope="col">Nom</th>
+                <th scope="col">Prénom(s)</th>
+                <th scope="col">Date d’inscription</th>
+              </tr>
+            </thead>
+            <tbody id="people-list"></tbody>
+          </table>
+        </div>
+        <div class="dashboard-actions">
+          <button type="button" id="export-btn" class="ink-button">Extraire la liste en PDF <span>↓</span></button>
+          <button type="button" id="logout-btn" class="text-button">Se déconnecter</button>
+        </div>
+      </div>
+
+      <p id="admin-message" class="message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <script src="./script.js"></script>
+</body>
+</html>
