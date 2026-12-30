@@ -30,7 +30,7 @@ const SUBMITTED_KEY = "registre_bourses_submitted_v1";
 const SUBMITTED_COOKIE = "registre_bourses_done";
 const UUID_V4_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const NAME_CHARS_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ'’ .-]+$/;
+const NAME_CHARS_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9'’ .-]+$/;
 const LETTER_REGEX = /[A-Za-zÀ-ÖØ-öø-ÿ]/g;
 
 const hasPlaceholder = (value) =>
