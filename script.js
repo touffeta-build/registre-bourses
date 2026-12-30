@@ -44,19 +44,39 @@ const configured =
 const turnstileConfigured = !hasPlaceholder(TURNSTILE_SITE_KEY);
 const normalizedSupabaseUrl = SUPABASE_URL.trim().replace(/\/+$/, "");
 
-const hasSupabaseClient = Boolean(
-  configured && window.supabase && typeof window.supabase.createClient === "function"
-);
+const SUPABASE_SCRIPT_SOURCES = [
+  "./vendor/supabase.min.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js",
+  "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+];
 
-const db = hasSupabaseClient
-  ? window.supabase.createClient(normalizedSupabaseUrl, SUPABASE_ANON_KEY.trim(), {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: false,
-      },
-    })
-  : null;
+let db = null;
+let supabaseLoadPromise = null;
+
+function createSupabaseClientIfAvailable() {
+  if (db) return db;
+  if (
+    configured &&
+    window.supabase &&
+    typeof window.supabase.createClient === "function"
+  ) {
+    db = window.supabase.createClient(
+      normalizedSupabaseUrl,
+      SUPABASE_ANON_KEY.trim(),
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+        },
+      }
+    );
+  }
+  return db;
+}
+
+// Tente une initialisation immédiate si le script synchrone est déjà chargé
+createSupabaseClientIfAvailable();
 
 const memoryStorage = new Map();
 let currentRegistrations = [];
@@ -213,7 +233,66 @@ function setButtonLabelWithArrow(button, label, arrow) {
   button.appendChild(span);
 }
 
-function ensureConfigured(messageEl) {
+function loadScriptWithTimeout(src, timeoutMs = 9000) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    let settled = false;
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      script.remove();
+      reject(new Error(`Délai dépassé lors du chargement de ${src}`));
+    }, timeoutMs);
+
+    script.src = src;
+    script.async = true;
+    script.referrerPolicy = "no-referrer";
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      script.remove();
+      reject(new Error(`Échec du chargement de ${src}`));
+    };
+
+    document.head.appendChild(script);
+  });
+}
+
+async function ensureSupabaseLibraryLoaded() {
+  if (createSupabaseClientIfAvailable()) return true;
+  if (supabaseLoadPromise) return supabaseLoadPromise;
+
+  supabaseLoadPromise = (async () => {
+    for (const src of SUPABASE_SCRIPT_SOURCES) {
+      try {
+        await loadScriptWithTimeout(src);
+        if (createSupabaseClientIfAvailable()) {
+          return true;
+        }
+      } catch (err) {
+        console.warn("Source Supabase indisponible, essai suivant :", src, err);
+      }
+    }
+    return false;
+  })();
+
+  const loaded = await supabaseLoadPromise;
+  if (!loaded) {
+    // Autoriser une nouvelle tentative si l'utilisateur réessaie ensuite
+    supabaseLoadPromise = null;
+  }
+  return loaded;
+}
+
+async function ensureConfigured(messageEl) {
   if (!configured) {
     setMessage(
       messageEl,
@@ -221,13 +300,20 @@ function ensureConfigured(messageEl) {
     );
     return false;
   }
-  if (!db) {
+  if (createSupabaseClientIfAvailable()) {
+    return true;
+  }
+
+  setMessage(messageEl, "Chargement du service d’inscription…", false);
+  const loaded = await ensureSupabaseLibraryLoaded();
+  if (!loaded || !db) {
     setMessage(
       messageEl,
-      "Le module Supabase n’a pas pu être chargé. Vérifie ta connexion Internet puis recharge la page."
+      "Impossible de charger le service d’inscription pour le moment. Vérifie ta connexion Internet (ou désactive un éventuel bloqueur de contenu), puis réessaie."
     );
     return false;
   }
+  setMessage(messageEl, "");
   return true;
 }
 
@@ -377,18 +463,43 @@ async function submitDirectlyToTable({ lastName, firstNames, deviceId }) {
   }
 }
 
-if (isAlreadySubmitted()) {
-  showSubmitted();
-} else if (configured && USE_EDGE_FUNCTION && turnstileConfigured) {
-  initTurnstileWidget();
+async function bootstrapPublicForm() {
+  if (isAlreadySubmitted()) {
+    showSubmitted();
+    return;
+  }
+  if (!configured) {
+    return;
+  }
+  if (!createSupabaseClientIfAvailable()) {
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Chargement…";
+    }
+    const ok = await ensureConfigured(formMessage);
+    if (ok) {
+      setSubmitIdle();
+    } else if (submitBtn) {
+      submitBtn.disabled = false;
+      setButtonLabelWithArrow(submitBtn, "Réessayer", "↻");
+    }
+  }
+  if (db && USE_EDGE_FUNCTION && turnstileConfigured) {
+    initTurnstileWidget();
+  }
 }
+
+bootstrapPublicForm();
 
 if (form) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     setMessage(formMessage, "");
 
-    if (!ensureConfigured(formMessage)) return;
+    if (!(await ensureConfigured(formMessage))) {
+      setSubmitIdle();
+      return;
+    }
 
     if (isAlreadySubmitted()) {
       showSubmitted();
@@ -548,7 +659,7 @@ async function openAdminPanel() {
   adminPanel.classList.remove("hidden");
   setMessage(adminMessage, "");
 
-  if (!ensureConfigured(adminMessage)) return;
+  if (!(await ensureConfigured(adminMessage))) return;
 
   try {
     const { data, error } = await db.auth.getSession();
@@ -585,7 +696,7 @@ function closeAdminPanel() {
 }
 
 async function loadRegistrations() {
-  if (!ensureConfigured(adminMessage)) return;
+  if (!(await ensureConfigured(adminMessage))) return;
   if (refreshBtn) refreshBtn.disabled = true;
   setMessage(adminMessage, "");
 
@@ -683,7 +794,7 @@ if (loginForm) {
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     setMessage(adminMessage, "");
-    if (!ensureConfigured(adminMessage)) return;
+    if (!(await ensureConfigured(adminMessage))) return;
 
     const email = $("admin-email").value.trim();
     const password = $("admin-password").value;

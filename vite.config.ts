@@ -32,6 +32,11 @@ export default defineConfig(() => {
               fs.copyFileSync(fromPath, toPath);
             }
           }
+          const vendorSrc = path.resolve(__dirname, 'vendor');
+          const vendorDist = path.resolve(distDir, 'vendor');
+          if (fs.existsSync(distDir) && fs.existsSync(vendorSrc)) {
+            fs.cpSync(vendorSrc, vendorDist, {recursive: true, force: true});
+          }
         },
       },
     ],
